@@ -1,16 +1,6 @@
 import SwiftUI
 import Foundation
-
-// MARK: - App Entry
-
-@main
-struct RouletteLiveTrackApp: App {
-    var body: some Scene {
-        WindowGroup {
-            ContentView()
-        }
-    }
-}
+import Combine
 
 // MARK: - Models
 
@@ -22,8 +12,10 @@ enum RouletteWheelType: String, CaseIterable, Codable, Identifiable {
     
     var title: String {
         switch self {
-        case .european: return "Европейская 0"
-        case .american: return "Американская 0/00"
+        case .european:
+            return "European 0"
+        case .american:
+            return "American 0/00"
         }
     }
 }
@@ -33,16 +25,12 @@ enum RouletteNumberColor: String, Codable {
     case black
     case green
     
-    static let redNumbers: Set<Int> = [
-        1, 3, 5, 7, 9, 12, 14, 16, 18,
-        19, 21, 23, 25, 27, 30, 32, 34, 36
-    ]
-    
     static func color(for number: Int) -> RouletteNumberColor {
         if number == 0 || number == -1 {
             return .green
         }
-        return redNumbers.contains(number) ? .red : .black
+        
+        return number % 2 == 1 ? .red : .black
     }
     
     var swiftUIColor: Color {
@@ -50,7 +38,7 @@ enum RouletteNumberColor: String, Codable {
         case .red:
             return Color(red: 0.72, green: 0.02, blue: 0.02)
         case .black:
-            return Color.black
+            return Color(red: 0.02, green: 0.02, blue: 0.02)
         case .green:
             return Color(red: 0.0, green: 0.55, blue: 0.15)
         }
@@ -67,10 +55,14 @@ enum BetCategory: String, Codable, CaseIterable, Identifiable {
     
     var title: String {
         switch self {
-        case .outside: return "Внешние"
-        case .dozensColumns: return "Дюжины/Колонны"
-        case .cornersSplits: return "Углы/Сплиты"
-        case .straight: return "Прямые числа"
+        case .outside:
+            return "Outside Bets"
+        case .dozensColumns:
+            return "Dozens / Columns"
+        case .cornersSplits:
+            return "Corners / Splits"
+        case .straight:
+            return "Straight Numbers"
         }
     }
 }
@@ -94,19 +86,32 @@ enum BetType: String, Codable, CaseIterable, Identifiable {
     
     var title: String {
         switch self {
-        case .red: return "Красное"
-        case .black: return "Чёрное"
-        case .even: return "Чётное"
-        case .odd: return "Нечётное"
-        case .low: return "1–18"
-        case .high: return "19–36"
-        case .dozen1: return "1-я дюжина"
-        case .dozen2: return "2-я дюжина"
-        case .dozen3: return "3-я дюжина"
-        case .column1: return "1-я колонна"
-        case .column2: return "2-я колонна"
-        case .column3: return "3-я колонна"
-        case .straight: return "Прямое число"
+        case .red:
+            return "Red"
+        case .black:
+            return "Black"
+        case .even:
+            return "Even"
+        case .odd:
+            return "Odd"
+        case .low:
+            return "1–18"
+        case .high:
+            return "19–36"
+        case .dozen1:
+            return "1st Dozen"
+        case .dozen2:
+            return "2nd Dozen"
+        case .dozen3:
+            return "3rd Dozen"
+        case .column1:
+            return "1st Column"
+        case .column2:
+            return "2nd Column"
+        case .column3:
+            return "3rd Column"
+        case .straight:
+            return "Straight Number"
         }
     }
     
@@ -200,25 +205,34 @@ enum RiskLevel: String, Codable {
     
     var title: String {
         switch self {
-        case .low: return "Низкий"
-        case .medium: return "Средний"
-        case .high: return "Высокий"
+        case .low:
+            return "Low Risk"
+        case .medium:
+            return "Medium Risk"
+        case .high:
+            return "High Risk"
         }
     }
     
     var icon: String {
         switch self {
-        case .low: return "🟢"
-        case .medium: return "🟡"
-        case .high: return "🔴"
+        case .low:
+            return "🟢"
+        case .medium:
+            return "🟡"
+        case .high:
+            return "🔴"
         }
     }
     
     var color: Color {
         switch self {
-        case .low: return .green
-        case .medium: return .yellow
-        case .high: return .red
+        case .low:
+            return .green
+        case .medium:
+            return .yellow
+        case .high:
+            return .red
         }
     }
 }
@@ -289,6 +303,7 @@ struct AppSnapshot: Codable {
     var checklistItems: [ChecklistItem]
     var selectedStrategyID: String?
     var sessionStartedAt: Date?
+    var sessionEndedAt: Date?
     var isSessionActive: Bool
 }
 
@@ -296,132 +311,132 @@ struct AppSnapshot: Codable {
 
 enum SeedData {
     static let tips: [Tip] = [
-        Tip(id: 1, icon: "💡", text: "Не ставь на Зеро слишком часто. Вероятность выигрыша всего 2.7%."),
-        Tip(id: 2, icon: "⚠️", text: "После 3 проигрышей подряд — остановись на 60 секунд."),
-        Tip(id: 3, icon: "📊", text: "Удвоение ставки не меняет математику. Лимит стола всё равно остановит прогрессию."),
-        Tip(id: 4, icon: "💡", text: "Ставь только 1–2% от банка на один спин."),
-        Tip(id: 5, icon: "🧠", text: "Рулетка не имеет памяти. Прошлые числа не влияют на следующий спин."),
-        Tip(id: 6, icon: "💰", text: "Если достиг Take-Profit — забирай выигрыш."),
-        Tip(id: 7, icon: "📊", text: "Внешние ставки дают шанс около 48.6% и сглаживают волатильность."),
-        Tip(id: 8, icon: "⚠️", text: "Не пытайся отыграться одним большим спином."),
-        Tip(id: 9, icon: "📋", text: "Проверь лимиты стола перед началом."),
-        Tip(id: 10, icon: "⏱", text: "Делай перерыв каждые 30 минут."),
-        Tip(id: 11, icon: "🎯", text: "Выбери одну стратегию и следуй ей минимум 50 спинов."),
-        Tip(id: 12, icon: "🧠", text: "Горячие и холодные числа — когнитивная иллюзия."),
-        Tip(id: 13, icon: "📝", text: "Записывай каждую ставку. Журнал — твой лучший учитель."),
-        Tip(id: 14, icon: "✅", text: "Европейская рулетка выгоднее американской из-за одного зеро."),
-        Tip(id: 15, icon: "🎮", text: "Если играешь ради развлечения — считай проигрыш платой за эмоции."),
-        Tip(id: 16, icon: "📊", text: "Секторные ставки требуют знания колеса."),
-        Tip(id: 17, icon: "🧘", text: "Не играй, когда злишься, устал или торопишься."),
-        Tip(id: 18, icon: "📉", text: "Проигрышная серия — это норма."),
-        Tip(id: 19, icon: "💰", text: "Фиксируй прибыль частями."),
-        Tip(id: 20, icon: "⚠️", text: "Рулетка — развлечение, а не работа.")
+        Tip(id: 1, icon: "tip1", text: "Do not bet on Zero too often. The chance of hitting it is only 2.7%."),
+        Tip(id: 2, icon: "tip2", text: "After 3 losses in a row, stop for 60 seconds. Adrenaline distorts risk perception."),
+        Tip(id: 3, icon: "tip3", text: "Doubling your bet does not change the math. Table limits will still stop progression."),
+        Tip(id: 4, icon: "tip1", text: "Bet only 1–2% of your bankroll on a single spin."),
+        Tip(id: 5, icon: "tip4", text: "Roulette has no memory. Past numbers do not affect the next spin."),
+        Tip(id: 6, icon: "tip1", text: "If you reach your Take-Profit target, secure your winnings."),
+        Tip(id: 7, icon: "tip3", text: "Outside bets give about a 48.6% chance and reduce volatility."),
+        Tip(id: 8, icon: "tip2", text: "Do not try to recover everything with one big spin."),
+        Tip(id: 9, icon: "tip2", text: "Check table limits before starting. Progression systems break against limits."),
+        Tip(id: 10, icon: "tip3", text: "Take a break every 30 minutes. Fatigue leads to impulsive decisions."),
+        Tip(id: 11, icon: "tip4", text: "Choose one strategy and follow it for at least 50 spins."),
+        Tip(id: 12, icon: "tip4", text: "Hot and cold numbers are a cognitive illusion."),
+        Tip(id: 13, icon: "tip3", text: "Record every bet. Your log is your best teacher."),
+        Tip(id: 14, icon: "tip1", text: "European roulette is better than American roulette because it has only one zero."),
+        Tip(id: 15, icon: "tip2", text: "If you play for fun, treat losses as the price of entertainment."),
+        Tip(id: 16, icon: "tip3", text: "Sector bets require knowledge of the wheel layout."),
+        Tip(id: 17, icon: "tip4", text: "Do not play when you are angry, tired, or in a rush."),
+        Tip(id: 18, icon: "tip3", text: "A losing streak is normal. Math does not guarantee wins every spin."),
+        Tip(id: 19, icon: "tip2", text: "Lock in profits gradually. Do not wait for a perfect moment."),
+        Tip(id: 20, icon: "tip2", text: "Roulette is entertainment, not a job. Play only what you can afford to lose.")
     ]
     
     static let strategies: [Strategy] = [
         Strategy(
-            icon: "🪙",
-            name: "Флэт-бет",
-            type: "Консервативная",
-            description: "Фиксированная сумма на каждый спин.",
+            icon: "strategy1",
+            name: "Flat Bet",
+            type: "Conservative",
+            description: "A fixed bet amount on every spin.",
             risk: .low,
             checklist: [
-                "Определи базовую ставку: 1–2% от банкролла",
-                "Выбери только внешние зоны или дюжины",
-                "Не меняй сумму ставки после проигрыша",
-                "Установи лимит 50–70 спинов",
-                "При серии 5+ проигрышей сделай паузу 2 минуты",
-                "Веди журнал каждого спина"
+                "Define your base bet: 1–2% of your bankroll",
+                "Choose outside bets or dozens only",
+                "Do not change the bet amount after a loss",
+                "Set a limit of 50–70 spins",
+                "After 5+ losses in a row, take a 2-minute break",
+                "Keep a log of every spin and bet type"
             ]
         ),
         Strategy(
-            icon: "📈",
-            name: "Д’Аламбер",
-            type: "Мягкая прогрессия",
-            description: "+1 единица после проигрыша, −1 после выигрыша.",
+            icon: "strategy2",
+            name: "D’Alembert",
+            type: "Soft Progression",
+            description: "+1 unit after a loss, −1 unit after a win.",
             risk: .medium,
             checklist: [
-                "Базовая единица = 1% от банкролла",
-                "+1 единица после проигрыша",
-                "−1 единица после выигрыша",
-                "Не опускайся ниже базовой единицы",
-                "Максимальный шаг: +5 единиц",
-                "Играй только на ставках 1:1"
+                "Base unit = 1% of your bankroll",
+                "Add +1 unit after a loss",
+                "Subtract −1 unit after a win",
+                "Never go below the base unit",
+                "Maximum progression step: +5 units",
+                "Play only 1:1 bets"
             ]
         ),
         Strategy(
-            icon: "🌀",
-            name: "Фибоначчи",
-            type: "Последовательная прогрессия",
-            description: "Ставка по последовательности 1-1-2-3-5-8.",
+            icon: "strategy3",
+            name: "Fibonacci",
+            type: "Sequential Progression",
+            description: "Bet according to the sequence 1-1-2-3-5-8.",
             risk: .medium,
             checklist: [
-                "Запомни последовательность 1-1-2-3-5-8-13-21",
-                "Базовая единица = 0.5–1% от банкролла",
-                "После проигрыша шаг вперёд",
-                "После выигрыша два шага назад",
-                "Не заходи дальше 21 единицы",
-                "Играй только на ставках 1:1"
+                "Remember the sequence: 1-1-2-3-5-8-13-21",
+                "Base unit = 0.5–1% of your bankroll",
+                "After a loss, move one step forward",
+                "After a win, move two steps back",
+                "Do not go beyond 21 units",
+                "Play only 1:1 bets"
             ]
         ),
         Strategy(
-            icon: "🪜",
-            name: "Пароли",
-            type: "Анти-прогрессия",
-            description: "Увеличение ставки только после выигрыша.",
+            icon: "strategy4",
+            name: "Paroli",
+            type: "Anti-Progression",
+            description: "Increase the bet only after a win.",
             risk: .low,
             checklist: [
-                "Базовая ставка = 1–2% от банка",
-                "После выигрыша переходи к следующему шагу",
-                "После проигрыша сброс к базе",
-                "Максимум 3 удвоения в цикле",
-                "Фиксируй профит при +50%",
-                "Отмечай каждый цикл отдельно"
+                "Base bet = 1–2% of your bankroll",
+                "After a win, move to the next step",
+                "After a loss, reset to the base bet",
+                "Maximum 3 increases per cycle",
+                "Lock profit when you reach +50%",
+                "Track each cycle separately"
             ]
         ),
         Strategy(
-            icon: "🔢",
+            icon: "strategy5",
             name: "1-3-2-6",
-            type: "Циклическая",
-            description: "Цепочка ставок 1 → 3 → 2 → 6.",
+            type: "Cyclic Progression",
+            description: "Betting chain: 1 → 3 → 2 → 6.",
             risk: .medium,
             checklist: [
-                "Запомни цепочку 1 → 3 → 2 → 6",
-                "Базовая единица = 1% от банкролла",
-                "Двигайся по цепочке только после выигрыша",
-                "После проигрыша сброс к первому шагу",
-                "После полного цикла сделай паузу",
-                "Максимум 3 полных цикла за сессию"
+                "Remember the chain: 1 → 3 → 2 → 6",
+                "Base unit = 1% of your bankroll",
+                "Move through the chain only after a win",
+                "After a loss, reset to step one",
+                "After a full cycle, take a short break",
+                "Maximum 3 full cycles per session"
             ]
         ),
         Strategy(
-            icon: "🎡",
-            name: "Секторные",
-            type: "Зональная",
-            description: "Ставки на физические сектора колеса.",
+            icon: "strategy6",
+            name: "Sector Bets",
+            type: "Zone-Based",
+            description: "Bets on physical wheel sectors.",
             risk: .medium,
             checklist: [
-                "Изучи расположение секторов на колесе",
-                "Выбери один сектор на сессию",
-                "Базовая ставка на номер = 0.5% от банкролла",
-                "Не повышай ставку после проигрыша",
-                "При 4+ спинах без попадания сделай паузу",
-                "Фиксируй профит при +30%"
+                "Learn the sector layout on the wheel",
+                "Choose one sector for the session",
+                "Base bet per number = 0.5% of your bankroll",
+                "Do not increase after a loss",
+                "After 4+ spins without a hit, take a break",
+                "Lock profit at +30%"
             ]
         ),
         Strategy(
-            icon: "⚠️",
-            name: "Мартингейл",
-            type: "Агрессивная",
-            description: "Удвоение после каждого проигрыша.",
+            icon: "strategy7",
+            name: "Martingale",
+            type: "Aggressive",
+            description: "Double the bet after every loss.",
             risk: .high,
             checklist: [
-                "Использовать только с жёсткими лимитами",
-                "Базовая ставка не более 0.5% от банкролла",
-                "После проигрыша удвоение",
-                "После выигрыша сброс к базе",
-                "Максимум 6 удвоений",
-                "При потере 10% банкролла — стоп"
+                "Use only with strict limits",
+                "Base bet should be no more than 0.5% of your bankroll",
+                "Double after each loss",
+                "Reset to base after a win",
+                "Maximum 6 doublings",
+                "Stop after losing 10% of your bankroll"
             ]
         )
     ]
@@ -456,6 +471,10 @@ final class RouletteViewModel: ObservableObject {
         didSet { save() }
     }
     
+    @Published var sessionEndedAt: Date? {
+        didSet { save() }
+    }
+    
     @Published var isSessionActive: Bool = true {
         didSet { save() }
     }
@@ -467,7 +486,7 @@ final class RouletteViewModel: ObservableObject {
     @Published var isTipPresented: Bool = false
     @Published var errorText: String?
     
-    private let storageKey = "roulette_live_track_snapshot_v1"
+    private let storageKey = "roulette_live_track_snapshot_v2"
     private var isLoading = false
     
     init() {
@@ -570,19 +589,19 @@ final class RouletteViewModel: ObservableObject {
     
     func recordSpin(number: Int) {
         guard !isInputBlocked else {
-            errorText = "Сессия остановлена. Начни новую сессию."
+            errorText = "The session is stopped. Start a new session."
             return
         }
         
         let normalizedAmount = betAmountText.replacingOccurrences(of: ",", with: ".")
         
         guard let amount = Double(normalizedAmount), amount > 0 else {
-            errorText = "Введите корректную сумму ставки."
+            errorText = "Enter a valid bet amount."
             return
         }
         
         guard amount <= currentBalance else {
-            errorText = "Ставка не может быть больше текущего баланса."
+            errorText = "The bet cannot be greater than your current balance."
             return
         }
         
@@ -613,13 +632,13 @@ final class RouletteViewModel: ObservableObject {
         }
         
         if isStopLossReached {
-            isSessionActive = false
-            errorText = "Stop-Loss достигнут. Сессия остановлена."
+            endSession()
+            errorText = "Stop-Loss reached. The session has been stopped."
         }
-        
+
         if isTakeProfitReached {
-            isSessionActive = false
-            errorText = "Take-Profit достигнут. Лучше зафиксировать результат."
+            endSession()
+            errorText = "Take-Profit reached. It is better to secure the result."
         }
     }
     
@@ -642,6 +661,7 @@ final class RouletteViewModel: ObservableObject {
         currentBalance = settings.startBank
         spins = []
         sessionStartedAt = Date()
+        sessionEndedAt = nil
         isSessionActive = true
         activeTip = nil
         isTipPresented = false
@@ -649,6 +669,7 @@ final class RouletteViewModel: ObservableObject {
     }
     
     func endSession() {
+        sessionEndedAt = Date()
         isSessionActive = false
     }
     
@@ -683,6 +704,7 @@ final class RouletteViewModel: ObservableObject {
             checklistItems: checklistItems,
             selectedStrategyID: selectedStrategyID,
             sessionStartedAt: sessionStartedAt,
+            sessionEndedAt: sessionEndedAt,
             isSessionActive: isSessionActive
         )
         
@@ -708,6 +730,7 @@ final class RouletteViewModel: ObservableObject {
             checklistItems = snapshot.checklistItems
             selectedStrategyID = snapshot.selectedStrategyID
             sessionStartedAt = snapshot.sessionStartedAt
+            sessionEndedAt = snapshot.sessionEndedAt
             isSessionActive = snapshot.isSessionActive
             isLoading = false
         } catch {
@@ -719,7 +742,7 @@ final class RouletteViewModel: ObservableObject {
 
 // MARK: - Root
 
-struct ContentView: View {
+struct RLMenuView: View {
     @StateObject private var viewModel = RouletteViewModel()
     
     var body: some View {
@@ -731,25 +754,26 @@ struct ContentView: View {
             
             StrategyLibraryView(viewModel: viewModel)
                 .tabItem {
-                    Label("Стратегии", systemImage: "books.vertical")
+                    Label("Strategies", systemImage: "books.vertical")
                 }
             
             ChecklistPlannerView(viewModel: viewModel)
                 .tabItem {
-                    Label("Чек-лист", systemImage: "checklist")
+                    Label("Checklist", systemImage: "checklist")
                 }
             
             AnalyticsView(viewModel: viewModel)
                 .tabItem {
-                    Label("Аналитика", systemImage: "chart.line.uptrend.xyaxis")
+                    Label("Analytics", systemImage: "chart.line.uptrend.xyaxis")
                 }
             
-            SettingsView(viewModel: viewModel)
+            ProfileSettingsView(viewModel: viewModel)
                 .tabItem {
-                    Label("Профиль", systemImage: "person.crop.circle")
+                    Label("Profile", systemImage: "person.crop.circle")
                 }
         }
-        .tint(.yellow)
+        .tint(AppColors.gold)
+        .preferredColorScheme(.dark)
     }
 }
 
@@ -764,35 +788,40 @@ struct LiveTrackerView: View {
     
     var body: some View {
         NavigationStack {
-            ZStack {
-                CasinoBackground()
-                
-                ScrollView {
-                    VStack(spacing: 16) {
-                        SessionPanelView(viewModel: viewModel, now: now)
-                        
-                        BetInputView(viewModel: viewModel)
-                        
-                        RouletteGridView(viewModel: viewModel)
-                        
-                        RecentSpinsView(spins: viewModel.lastSpins)
+            GeometryReader { geometry in
+                ZStack {
+                    CasinoAppBackground()
+                    
+                    ScrollView(.vertical, showsIndicators: false) {
+                        VStack(spacing: 16) {
+                            SessionPanelView(viewModel: viewModel, now: now)
+                            BetInputView(viewModel: viewModel)
+                            RouletteGridView(viewModel: viewModel)
+                            RecentSpinsView(spins: viewModel.lastSpins)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 12)
+                        .padding(.bottom, 24)
                     }
-                    .padding()
                 }
+                .hideKeyboardOnTap()
             }
-            .navigationTitle("Roulette Live Track")
+            .navigationTitle("Live Tracker")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Новая") {
+                    Button("New") {
                         viewModel.startNewSession()
                     }
+                    .foregroundColor(AppColors.gold)
                 }
             }
             .onReceive(timer) { value in
                 now = value
             }
             .alert(
-                "Внимание",
+                "Attention",
                 isPresented: Binding(
                     get: { viewModel.errorText != nil },
                     set: { isPresented in
@@ -820,23 +849,25 @@ struct LiveTrackerView: View {
         }
     }
 }
-
 struct SessionPanelView: View {
     @ObservedObject var viewModel: RouletteViewModel
     let now: Date
     
     var body: some View {
-        CasinoCard {
+        WoodCard {
             VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Баланс")
-                            .foregroundColor(.secondary)
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Current Balance")
+                            .font(.caption)
+                            .foregroundColor(.white.opacity(0.65))
                         
                         Text(formatMoney(viewModel.currentBalance, currency: viewModel.settings.currency))
-                            .font(.title.bold())
+                            .font(.system(size: 34, weight: .bold, design: .rounded))
+                            .foregroundColor(AppColors.gold)
                         
-                        Text("Профит: \(formatMoney(viewModel.profit, currency: viewModel.settings.currency))")
+                        Text("Profit: \(formatMoney(viewModel.profit, currency: viewModel.settings.currency))")
+                            .font(.subheadline)
                             .foregroundColor(viewModel.profit >= 0 ? .green : .red)
                     }
                     
@@ -856,26 +887,27 @@ struct SessionPanelView: View {
                     title: "Take-Profit",
                     value: viewModel.takeProfitProgress,
                     text: "\(Int(viewModel.takeProfitProgress * 100))%",
-                    tint: .yellow
+                    tint: AppColors.gold
                 )
                 
                 HStack {
                     Label(sessionTimeText(), systemImage: "timer")
+                        .foregroundColor(.white.opacity(0.85))
                     
                     Spacer()
                     
                     Button {
                         viewModel.endSession()
                     } label: {
-                        Text("⏹ Завершить")
+                        Text("End Session")
                             .font(.subheadline.bold())
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(GoldButtonStyle())
                     .disabled(!viewModel.isSessionActive)
                 }
                 
                 if viewModel.isInputBlocked {
-                    Text("Ввод заблокирован. Лимит достигнут или сессия завершена.")
+                    Text("Input is locked. A limit has been reached or the session is finished.")
                         .font(.caption)
                         .foregroundColor(.red)
                 }
@@ -888,7 +920,11 @@ struct SessionPanelView: View {
             return "00:00"
         }
         
-        let seconds = now.timeIntervalSince(started)
+        let endDate = viewModel.isSessionActive
+            ? now
+            : (viewModel.sessionEndedAt ?? now)
+        
+        let seconds = endDate.timeIntervalSince(started)
         return formatDuration(seconds)
     }
 }
@@ -897,34 +933,40 @@ struct BetInputView: View {
     @ObservedObject var viewModel: RouletteViewModel
     
     var body: some View {
-        CasinoCard {
+        GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Ввод ставки")
+                Text("Bet Input")
                     .font(.headline)
+                    .foregroundColor(.white)
                 
-                TextField("Сумма ставки", text: $viewModel.betAmountText)
+                TextField("Bet amount", text: $viewModel.betAmountText)
                     .keyboardType(.decimalPad)
-                    .textFieldStyle(.roundedBorder)
+                    .padding(12)
+                    .background(Color.white.opacity(0.12))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .foregroundColor(.white)
                 
-                Picker("Тип ставки", selection: $viewModel.selectedBetType) {
+                Picker("Bet Type", selection: $viewModel.selectedBetType) {
                     ForEach(BetType.allCases) { type in
                         Text(type.title).tag(type)
                     }
                 }
                 .pickerStyle(.menu)
+                .tint(AppColors.gold)
                 
                 if viewModel.selectedBetType == .straight {
-                    Picker("Число", selection: $viewModel.selectedStraightNumber) {
+                    Picker("Straight Number", selection: $viewModel.selectedStraightNumber) {
                         ForEach(viewModel.numberOptions, id: \.self) { number in
                             Text(numberTitle(number)).tag(number)
                         }
                     }
                     .pickerStyle(.menu)
+                    .tint(AppColors.gold)
                 }
                 
-                Text("Теперь нажми на выпавшее число в сетке ниже.")
+                Text("Select the bet, then tap the number that came out.")
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(.white.opacity(0.65))
             }
         }
     }
@@ -933,13 +975,28 @@ struct BetInputView: View {
 struct RouletteGridView: View {
     @ObservedObject var viewModel: RouletteViewModel
     
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 6)
+    private let columns = [
+        GridItem(.adaptive(minimum: 48, maximum: 64), spacing: 8)
+    ]
     
     var body: some View {
-        CasinoCard {
+        FeltCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Сетка чисел рулетки")
-                    .font(.headline)
+                HStack(spacing: 8) {
+                    Text("Roulette Number Grid")
+                        .font(.headline)
+                        .foregroundColor(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                    
+                    Spacer()
+                    
+                    Text(viewModel.settings.rouletteType.title)
+                        .font(.caption.bold())
+                        .foregroundColor(AppColors.gold)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
                 
                 LazyVGrid(columns: columns, spacing: 8) {
                     ForEach(viewModel.numberOptions, id: \.self) { number in
@@ -962,43 +1019,65 @@ struct NumberChipView: View {
     let number: Int
     
     var body: some View {
-        Text(numberTitle(number))
-            .font(.system(size: 18, weight: .bold, design: .rounded))
-            .foregroundColor(.white)
-            .frame(maxWidth: .infinity)
-            .frame(height: 44)
-            .background(RouletteNumberColor.color(for: number).swiftUIColor)
-            .clipShape(RoundedRectangle(cornerRadius: 10))
-            .overlay {
-                RoundedRectangle(cornerRadius: 10)
-                    .stroke(Color.white.opacity(0.15), lineWidth: 1)
+        Group {
+            if let uiImage = UIImage(named: assetName) {
+                Image(uiImage: uiImage)
+                    .resizable()
+                    .scaledToFit()
+            } else {
+                // Fallback if the image is missing
+                Text(numberTitle(number))
+                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 38)
+                    .background(
+                        RoundedRectangle(cornerRadius: 9)
+                            .fill(RouletteNumberColor.color(for: number).swiftUIColor)
+                    )
             }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 56)
+        .contentShape(Rectangle())
+    }
+    
+    private var assetName: String {
+        if number == -1 {
+            return "number00"
+        } else {
+            return "number\(number)"
+        }
     }
 }
-
 struct RecentSpinsView: View {
     let spins: [Spin]
     
     var body: some View {
-        CasinoCard {
+        GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text("История последних спинов")
+                Text("Recent Spins")
                     .font(.headline)
+                    .foregroundColor(.white)
                 
                 if spins.isEmpty {
-                    Text("Пока нет данных")
-                        .foregroundColor(.secondary)
+                    Text("No data yet")
+                        .foregroundColor(.white.opacity(0.6))
                 } else {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack {
                             ForEach(spins) { spin in
-                                VStack(spacing: 4) {
+                                VStack(spacing: 5) {
                                     Text(numberTitle(spin.number))
                                         .font(.headline)
                                         .foregroundColor(.white)
                                         .frame(width: 42, height: 42)
                                         .background(RouletteNumberColor.color(for: spin.number).swiftUIColor)
                                         .clipShape(Circle())
+                                        .overlay {
+                                            Circle()
+                                                .stroke(Color.white.opacity(0.18), lineWidth: 1)
+                                        }
                                     
                                     Text(spin.delta >= 0 ? "+\(Int(spin.delta))" : "\(Int(spin.delta))")
                                         .font(.caption2)
@@ -1019,13 +1098,15 @@ struct TipBanner: View {
     
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Text(tip.icon)
-                .font(.largeTitle)
+            Image(tip.icon)
+                .resizable()
+                .scaledToFit()
+                .frame(height: 40)
             
             VStack(alignment: .leading, spacing: 6) {
                 Text("TIP")
                     .font(.caption.bold())
-                    .foregroundColor(.yellow)
+                    .foregroundColor(AppColors.gold)
                 
                 Text(tip.text)
                     .font(.subheadline)
@@ -1041,28 +1122,34 @@ struct TipBanner: View {
             .foregroundColor(.white)
         }
         .padding()
-        .background(.ultraThinMaterial)
+        .background(
+            ZStack {
+                WoodTextureView(opacity: 0.35)
+                Color.black.opacity(0.55)
+            }
+        )
         .clipShape(RoundedRectangle(cornerRadius: 18))
         .overlay {
             RoundedRectangle(cornerRadius: 18)
-                .stroke(Color.yellow.opacity(0.7), lineWidth: 1)
+                .stroke(AppColors.gold.opacity(0.8), lineWidth: 1)
         }
+        .shadow(color: AppColors.gold.opacity(0.25), radius: 18, x: 0, y: 8)
     }
 }
 
-// MARK: - Strategies
+// MARK: - Strategy Library
 
 struct StrategyLibraryView: View {
     @ObservedObject var viewModel: RouletteViewModel
     
     private let columns = [
-        GridItem(.adaptive(minimum: 160), spacing: 12)
+        GridItem(.adaptive(minimum: 145), spacing: 12)
     ]
     
     var body: some View {
         NavigationStack {
             ZStack {
-                CasinoBackground()
+                CasinoAppBackground()
                 
                 ScrollView {
                     LazyVGrid(columns: columns, spacing: 12) {
@@ -1078,7 +1165,8 @@ struct StrategyLibraryView: View {
                     .padding()
                 }
             }
-            .navigationTitle("База стратегий")
+            .hideKeyboardOnTap()
+            .navigationTitle("Strategy Library")
         }
     }
 }
@@ -1089,37 +1177,44 @@ struct StrategyCardView: View {
     let onApply: () -> Void
     
     var body: some View {
-        CasinoCard {
+        WoodCard {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text(strategy.icon)
-                        .font(.largeTitle)
+                    Image(strategy.icon)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: 60)
+                   
                     
                     Spacer()
                     
                     Text(strategy.risk.icon)
+                        .font(.title3)
                 }
                 
                 Text(strategy.name)
                     .font(.headline)
+                    .foregroundColor(.white)
                 
                 Text(strategy.type)
-                    .font(.caption)
+                    .font(.caption.bold())
                     .foregroundColor(strategy.risk.color)
                 
                 Text(strategy.description)
                     .font(.caption)
-                    .foregroundColor(.secondary)
-                    .frame(minHeight: 36, alignment: .top)
+                    .foregroundColor(.white.opacity(0.65))
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.8)
+                    .frame(minHeight: 42, alignment: .top)
                 
                 Button {
                     onApply()
                 } label: {
-                    Text(isSelected ? "Применено" : "📌 Применить")
+                    Text(isSelected ? "Applied" : "Apply to Session")
                         .font(.caption.bold())
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(GoldButtonStyle())
             }
         }
     }
@@ -1135,40 +1230,50 @@ struct ChecklistPlannerView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                CasinoBackground()
+                CasinoAppBackground()
                 
                 ScrollView {
                     VStack(spacing: 16) {
-                        CasinoCard {
+                        GlassCard {
                             VStack(alignment: .leading, spacing: 12) {
-                                Text("Подготовка к сессии")
+                                Text("Session Preparation")
                                     .font(.headline)
+                                    .foregroundColor(.white)
                                 
                                 ProgressView(value: viewModel.checklistProgress)
-                                    .tint(.yellow)
+                                    .tint(AppColors.gold)
                                 
-                                Text("\(Int(viewModel.checklistProgress * 100))% готово")
+                                Text("\(Int(viewModel.checklistProgress * 100))% completed")
                                     .font(.caption)
-                                    .foregroundColor(.secondary)
+                                    .foregroundColor(.white.opacity(0.65))
                             }
                         }
                         
-                        CasinoCard {
+                        WoodCard {
                             VStack(spacing: 12) {
                                 ForEach($viewModel.checklistItems) { $item in
-                                    Toggle(item.title, isOn: $item.isDone)
+                                    Toggle(isOn: $item.isDone) {
+                                        Text(item.title)
+                                            .foregroundColor(.white)
+                                            .font(.subheadline)
+                                    }
+                                    .tint(AppColors.gold)
                                 }
                             }
                         }
                         
-                        CasinoCard {
+                        GlassCard {
                             VStack(alignment: .leading, spacing: 10) {
-                                Text("Добавить свой пункт")
+                                Text("Add Custom Item")
                                     .font(.headline)
+                                    .foregroundColor(.white)
                                 
                                 HStack {
-                                    TextField("Новый пункт", text: $newItemTitle)
-                                        .textFieldStyle(.roundedBorder)
+                                    TextField("New item", text: $newItemTitle)
+                                        .padding(12)
+                                        .background(Color.white.opacity(0.12))
+                                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                                        .foregroundColor(.white)
                                     
                                     Button {
                                         viewModel.addChecklistItem(newItemTitle)
@@ -1176,7 +1281,7 @@ struct ChecklistPlannerView: View {
                                     } label: {
                                         Image(systemName: "plus")
                                     }
-                                    .buttonStyle(.borderedProminent)
+                                    .buttonStyle(GoldButtonStyle())
                                 }
                             }
                         }
@@ -1184,7 +1289,8 @@ struct ChecklistPlannerView: View {
                     .padding()
                 }
             }
-            .navigationTitle("Чек-лист")
+            .hideKeyboardOnTap()
+            .navigationTitle("Checklist")
         }
     }
 }
@@ -1202,43 +1308,46 @@ struct AnalyticsView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                CasinoBackground()
+                CasinoAppBackground()
                 
                 ScrollView {
                     VStack(spacing: 16) {
                         LazyVGrid(columns: columns, spacing: 12) {
-                            MetricCardView(title: "Баланс", value: formatMoney(viewModel.currentBalance, currency: viewModel.settings.currency))
-                            MetricCardView(title: "Всего спинов", value: "\(viewModel.totalSpins)")
+                            MetricCardView(title: "Balance", value: formatMoney(viewModel.currentBalance, currency: viewModel.settings.currency))
+                            MetricCardView(title: "Total Spins", value: "\(viewModel.totalSpins)")
                             MetricCardView(title: "Win Rate", value: "\(Int(viewModel.winRate * 100))%")
                             MetricCardView(title: "ROI", value: "\(Int(viewModel.roi * 100))%")
-                            MetricCardView(title: "Средняя ставка", value: formatMoney(viewModel.averageBet, currency: viewModel.settings.currency))
-                            MetricCardView(title: "Дисциплина", value: "\(Int(viewModel.disciplineScore * 100))%")
+                            MetricCardView(title: "Average Bet", value: formatMoney(viewModel.averageBet, currency: viewModel.settings.currency))
+                            MetricCardView(title: "Discipline", value: "\(Int(viewModel.disciplineScore * 100))%")
                         }
                         
-                        CasinoCard {
+                        GlassCard {
                             VStack(alignment: .leading, spacing: 12) {
-                                Text("Динамика банка")
+                                Text("Bankroll Dynamics")
                                     .font(.headline)
+                                    .foregroundColor(.white)
                                 
                                 BankrollLineChart(points: viewModel.bankrollPoints)
                                     .frame(height: 180)
                             }
                         }
                         
-                        CasinoCard {
+                        GlassCard {
                             VStack(alignment: .leading, spacing: 12) {
-                                Text("Распределение ставок")
+                                Text("Bet Distribution")
                                     .font(.headline)
+                                    .foregroundColor(.white)
                                 
                                 BetDistributionPieView(data: viewModel.betDistribution)
                                     .frame(height: 180)
                             }
                         }
                         
-                        CasinoCard {
+                        FeltCard {
                             VStack(alignment: .leading, spacing: 12) {
-                                Text("Тепловая карта чисел")
+                                Text("Number Heatmap")
                                     .font(.headline)
+                                    .foregroundColor(.white)
                                 
                                 HeatmapView(
                                     numbers: viewModel.numberOptions,
@@ -1250,7 +1359,8 @@ struct AnalyticsView: View {
                     .padding()
                 }
             }
-            .navigationTitle("Аналитика")
+            .hideKeyboardOnTap()
+            .navigationTitle("Analytics")
         }
     }
 }
@@ -1260,14 +1370,15 @@ struct MetricCardView: View {
     let value: String
     
     var body: some View {
-        CasinoCard {
+        WoodCard {
             VStack(alignment: .leading, spacing: 6) {
                 Text(title)
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(.white.opacity(0.65))
                 
                 Text(value)
                     .font(.title3.bold())
+                    .foregroundColor(AppColors.gold)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -1280,32 +1391,33 @@ struct BankrollLineChart: View {
     var body: some View {
         GeometryReader { geometry in
             if points.count < 2 {
-                Text("Недостаточно данных")
-                    .foregroundColor(.secondary)
+                Text("Not enough data")
+                    .foregroundColor(.white.opacity(0.65))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 let minValue = points.min() ?? 0
                 let maxValue = points.max() ?? 1
                 let range = Swift.max(maxValue - minValue, 1)
                 
-                Path { path in
-                    for index in points.indices {
-                        let x = geometry.size.width * CGFloat(index) / CGFloat(Swift.max(points.count - 1, 1))
-                        let normalized = (points[index] - minValue) / range
-                        let y = geometry.size.height - CGFloat(normalized) * geometry.size.height
-                        
-                        if index == points.startIndex {
-                            path.move(to: CGPoint(x: x, y: y))
-                        } else {
-                            path.addLine(to: CGPoint(x: x, y: y))
-                        }
-                    }
-                }
-                .stroke(Color.green, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
-                .background(
+                ZStack {
                     RoundedRectangle(cornerRadius: 12)
                         .fill(Color.white.opacity(0.05))
-                )
+                    
+                    Path { path in
+                        for index in points.indices {
+                            let x = geometry.size.width * CGFloat(index) / CGFloat(Swift.max(points.count - 1, 1))
+                            let normalized = (points[index] - minValue) / range
+                            let y = geometry.size.height - CGFloat(normalized) * geometry.size.height
+                            
+                            if index == points.startIndex {
+                                path.move(to: CGPoint(x: x, y: y))
+                            } else {
+                                path.addLine(to: CGPoint(x: x, y: y))
+                            }
+                        }
+                    }
+                    .stroke(Color.green, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                }
             }
         }
     }
@@ -1320,40 +1432,63 @@ struct BetDistributionPieView: View {
         let total = data.reduce(0) { $0 + $1.1 }
         
         if total == 0 {
-            Text("Нет данных")
-                .foregroundColor(.secondary)
+            Text("No data")
+                .foregroundColor(.white.opacity(0.65))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            HStack(spacing: 18) {
-                ZStack {
-                    ForEach(Array(slices.enumerated()), id: \.offset) { index, slice in
-                        PieSliceShape(
-                            startAngle: .degrees(slice.start * 360 - 90),
-                            endAngle: .degrees(slice.end * 360 - 90)
-                        )
-                        .fill(colors[index % colors.count])
-                    }
-                    
-                    Circle()
-                        .fill(Color.black.opacity(0.65))
-                        .frame(width: 70, height: 70)
-                    
-                    Text("\(total)")
-                        .font(.headline)
-                        .foregroundColor(.white)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 18) {
+                    pieView(total: total)
+                    legendView
                 }
                 
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(Array(data.enumerated()), id: \.offset) { index, item in
-                        HStack {
-                            Circle()
-                                .fill(colors[index % colors.count])
-                                .frame(width: 8, height: 8)
-                            
-                            Text("\(item.0.title): \(item.1)")
-                                .font(.caption)
-                        }
-                    }
+                VStack(spacing: 14) {
+                    pieView(total: total)
+                    legendView
+                }
+            }
+        }
+    }
+    
+    private func pieView(total: Int) -> some View {
+        ZStack {
+            ForEach(Array(slices.enumerated()), id: \.offset) { index, slice in
+                PieSliceShape(
+                    startAngle: .degrees(slice.start * 360 - 90),
+                    endAngle: .degrees(slice.end * 360 - 90)
+                )
+                .fill(colors[index % colors.count])
+            }
+            
+            Circle()
+                .fill(Color.black.opacity(0.7))
+                .frame(width: 70, height: 70)
+            
+            VStack(spacing: 2) {
+                Text("\(total)")
+                    .font(.headline)
+                    .foregroundColor(AppColors.gold)
+                
+                Text("spins")
+                    .font(.caption2)
+                    .foregroundColor(.white.opacity(0.6))
+            }
+        }
+    }
+
+    private var legendView: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(data.enumerated()), id: \.offset) { index, item in
+                HStack {
+                    Circle()
+                        .fill(colors[index % colors.count])
+                        .frame(width: 8, height: 8)
+                    
+                    Text("\(item.0.title): \(item.1)")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.8))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
             }
         }
@@ -1403,8 +1538,9 @@ struct HeatmapView: View {
     let numbers: [Int]
     let countProvider: (Int) -> Int
     
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 6)
-    
+    private let columns = [
+        GridItem(.adaptive(minimum: 38, maximum: 54), spacing: 6)
+    ]
     var body: some View {
         let maxCount = Swift.max(numbers.map(countProvider).max() ?? 0, 1)
         
@@ -1416,40 +1552,59 @@ struct HeatmapView: View {
                 VStack(spacing: 2) {
                     Text(numberTitle(number))
                         .font(.caption.bold())
+                        .foregroundColor(.white)
                     
                     Text("\(count)")
                         .font(.caption2)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(.white.opacity(0.65))
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: 42)
                 .background(
                     RoundedRectangle(cornerRadius: 8)
-                        .fill(count == 0 ? Color.gray.opacity(0.15) : Color.orange.opacity(0.25 + ratio * 0.75))
+                        .fill(heatColor(count: count, ratio: ratio))
                 )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(Color.white.opacity(0.12), lineWidth: 1)
+                }
             }
+        }
+    }
+    
+    private func heatColor(count: Int, ratio: Double) -> Color {
+        if count == 0 {
+            return Color.blue.opacity(0.25)
+        }
+        
+        if ratio < 0.34 {
+            return Color.blue.opacity(0.45)
+        } else if ratio < 0.67 {
+            return Color.orange.opacity(0.65)
+        } else {
+            return Color.red.opacity(0.8)
         }
     }
 }
 
-// MARK: - Settings
+// MARK: - Profile Settings
 
-struct SettingsView: View {
+struct ProfileSettingsView: View {
     @ObservedObject var viewModel: RouletteViewModel
     
     var body: some View {
         NavigationStack {
             ZStack {
-                CasinoBackground()
-                
-                Form {
-                    Section("Профиль") {
-                        TextField("Имя", text: $viewModel.settings.playerName)
-                        TextField("Валюта", text: $viewModel.settings.currency)
-                    }
+                CasinoAppBackground()
                     
-                    Section("Лимиты сессии") {
-                        TextField("Стартовый банк", value: $viewModel.settings.startBank, format: .number)
+                Form {
+                    Section("Profile") {
+                        TextField("Player name", text: $viewModel.settings.playerName)
+                        TextField("Currency", text: $viewModel.settings.currency)
+                    }
+                    .hideKeyboardOnTap()
+                    Section("Session Limits") {
+                        TextField("Starting bankroll", value: $viewModel.settings.startBank, format: .number)
                             .keyboardType(.decimalPad)
                         
                         TextField("Stop-Loss", value: $viewModel.settings.stopLoss, format: .number)
@@ -1458,50 +1613,109 @@ struct SettingsView: View {
                         TextField("Take-Profit", value: $viewModel.settings.takeProfit, format: .number)
                             .keyboardType(.decimalPad)
                         
-                        TextField("Макс. время, мин", value: $viewModel.settings.maxSessionMinutes, format: .number)
+                        TextField("Max session time, min", value: $viewModel.settings.maxSessionMinutes, format: .number)
                             .keyboardType(.numberPad)
                     }
-                    
-                    Section("Рулетка") {
-                        Picker("Тип рулетки", selection: $viewModel.settings.rouletteType) {
+                    .hideKeyboardOnTap()
+                    Section("Tracker") {
+                        Picker("Roulette type", selection: $viewModel.settings.rouletteType) {
                             ForEach(RouletteWheelType.allCases) { type in
                                 Text(type.title).tag(type)
                             }
                         }
                     }
                     
-                    Section("Данные") {
+                    Section("Data") {
                         Button(role: .destructive) {
                             viewModel.resetAllData()
                         } label: {
-                            Text("Сбросить всё")
+                            Text("Reset All Data")
                         }
                     }
                 }
                 .scrollContentBackground(.hidden)
+                
             }
-            .navigationTitle("Профиль")
+           
+            .navigationTitle("Profile")
         }
     }
 }
 
 // MARK: - Shared UI
 
-struct CasinoBackground: View {
+enum AppColors {
+    static let gold = Color(red: 0.83, green: 0.68, blue: 0.22)
+    static let darkGreen = Color(red: 0.02, green: 0.12, blue: 0.06)
+    static let velvetBlack = Color(red: 0.03, green: 0.03, blue: 0.03)
+}
+
+struct CasinoAppBackground: View {
     var body: some View {
-        LinearGradient(
-            colors: [
-                Color.black,
-                Color(red: 0.02, green: 0.09, blue: 0.04)
-            ],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
+        ZStack {
+            LinearGradient(
+                colors: [
+                    AppColors.velvetBlack,
+                    AppColors.darkGreen,
+                    Color.black
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            
+            FeltTextureView(opacity: 0.22)
+            
+            RadialGradient(
+                colors: [
+                    Color.green.opacity(0.22),
+                    Color.clear
+                ],
+                center: .bottomLeading,
+                startRadius: 40,
+                endRadius: 420
+            )
+        }
         .ignoresSafeArea()
     }
 }
 
-struct CasinoCard<Content: View>: View {
+struct FeltTextureView: View {
+    let opacity: Double
+    
+    var body: some View {
+        GeometryReader { proxy in
+            Image("felt_texture")
+                .resizable()
+                .scaledToFill()
+                .frame(width: proxy.size.width, height: proxy.size.height)
+                .clipped()
+                .opacity(opacity)
+                .blendMode(.overlay)
+        }
+        .clipped()
+        .allowsHitTesting(false)
+    }
+}
+
+struct WoodTextureView: View {
+    let opacity: Double
+    
+    var body: some View {
+        GeometryReader { proxy in
+            Image("wood_texture")
+                .resizable()
+                .scaledToFill()
+                .frame(width: proxy.size.width, height: proxy.size.height)
+                .clipped()
+                .opacity(opacity)
+                .blendMode(.overlay)
+        }
+        .clipped()
+        .allowsHitTesting(false)
+    }
+}
+
+struct GlassCard<Content: View>: View {
     let content: Content
     
     init(@ViewBuilder content: () -> Content) {
@@ -1510,15 +1724,109 @@ struct CasinoCard<Content: View>: View {
     
     var body: some View {
         content
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
             .background(
                 RoundedRectangle(cornerRadius: 18)
-                    .fill(Color.white.opacity(0.92))
+                    .fill(Color.black.opacity(0.42))
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 18)
-                    .stroke(Color.yellow.opacity(0.35), lineWidth: 1)
+                    .stroke(AppColors.gold.opacity(0.35), lineWidth: 1)
             }
+            .clipShape(RoundedRectangle(cornerRadius: 18))
+            .shadow(color: .black.opacity(0.35), radius: 12, x: 0, y: 6)
+    }
+}
+
+struct WoodCard<Content: View>: View {
+    let content: Content
+    
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+    
+    var body: some View {
+        content
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding()
+            .background(
+                ZStack {
+                    WoodTextureView(opacity: 0.45)
+                    
+                    LinearGradient(
+                        colors: [
+                            Color.black.opacity(0.72),
+                            Color(red: 0.16, green: 0.08, blue: 0.04).opacity(0.72)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                }
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 18))
+            .overlay {
+                RoundedRectangle(cornerRadius: 18)
+                    .stroke(AppColors.gold.opacity(0.45), lineWidth: 1)
+            }
+            .shadow(color: .black.opacity(0.38), radius: 14, x: 0, y: 7)
+    }
+}
+
+struct FeltCard<Content: View>: View {
+    let content: Content
+    
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+    
+    var body: some View {
+        content
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding()
+            .background(
+                ZStack {
+                    FeltTextureView(opacity: 0.55)
+                    
+                    LinearGradient(
+                        colors: [
+                            Color.green.opacity(0.25),
+                            Color.black.opacity(0.65)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                }
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 18))
+            .overlay {
+                RoundedRectangle(cornerRadius: 18)
+                    .stroke(AppColors.gold.opacity(0.5), lineWidth: 1)
+            }
+            .shadow(color: .black.opacity(0.4), radius: 14, x: 0, y: 7)
+    }
+}
+
+struct GoldButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.bold())
+            .foregroundColor(.black)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .background(
+                LinearGradient(
+                    colors: [
+                        Color.yellow,
+                        AppColors.gold
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
     }
 }
 
@@ -1533,11 +1841,13 @@ struct LimitProgressView: View {
             HStack {
                 Text(title)
                     .font(.caption)
+                    .foregroundColor(.white.opacity(0.8))
                 
                 Spacer()
                 
                 Text(text)
                     .font(.caption.bold())
+                    .foregroundColor(.white.opacity(0.8))
             }
             
             ProgressView(value: value)
@@ -1552,12 +1862,12 @@ struct DisciplineCircleView: View {
     var body: some View {
         ZStack {
             Circle()
-                .stroke(Color.gray.opacity(0.25), lineWidth: 8)
+                .stroke(Color.white.opacity(0.18), lineWidth: 8)
             
             Circle()
                 .trim(from: 0, to: value)
                 .stroke(
-                    value > 0.7 ? Color.green : value > 0.4 ? Color.yellow : Color.red,
+                    value > 0.7 ? Color.green : value > 0.4 ? AppColors.gold : Color.red,
                     style: StrokeStyle(lineWidth: 8, lineCap: .round)
                 )
                 .rotationEffect(.degrees(-90))
@@ -1565,10 +1875,11 @@ struct DisciplineCircleView: View {
             VStack(spacing: 2) {
                 Text("\(Int(value * 100))%")
                     .font(.caption.bold())
+                    .foregroundColor(.white)
                 
-                Text("план")
+                Text("plan")
                     .font(.caption2)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(.white.opacity(0.6))
             }
         }
         .frame(width: 72, height: 72)

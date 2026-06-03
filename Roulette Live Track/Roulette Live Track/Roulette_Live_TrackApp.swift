@@ -2,7 +2,6 @@
 //  Roulette_Live_TrackApp.swift
 //  Roulette Live Track
 //
-//  Created by Dias Atudinov on 28.05.2026.
 //
 
 import SwiftUI
@@ -11,7 +10,7 @@ import SwiftUI
 struct Roulette_Live_TrackApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RLMenuView()
         }
     }
 }
